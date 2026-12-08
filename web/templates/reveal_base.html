@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}PhiSim training debrief{% endblock %}</title>
+    {% include "theme_boot.html" %}
     <link rel="stylesheet" href="{{ url_for('static', path='phisim.css') }}" />
   </head>
   <body class="training-reveal-body">
@@ -13,5 +14,6 @@
       <main class="training-page">{% block reveal_content %}{% endblock %}</main>
       <footer class="training-footer"><span>PhiSim operator-controlled simulation</span><span>Review the evidence, then return to the environment.</span></footer>
     </div>
+    <script src="{{ url_for('static', path='theme.js') }}" defer></script>
   </body>
 </html>

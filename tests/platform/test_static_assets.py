@@ -12,6 +12,8 @@ def test_shared_static_assets_are_local_and_mounted(
     lab_dashboard_script = client.get("/static/lab-dashboard.js")
     capture_script = client.get("/static/capture-validation.js")
     flow_script = client.get("/static/flow-transition.js")
+    charts_script = client.get("/static/charts.js")
+    theme_script = client.get("/static/theme.js")
 
     assert css.status_code == 200
     assert console_script.status_code == 200
@@ -21,6 +23,8 @@ def test_shared_static_assets_are_local_and_mounted(
     assert lab_dashboard_script.status_code == 200
     assert capture_script.status_code == 200
     assert flow_script.status_code == 200
+    assert charts_script.status_code == 200
+    assert theme_script.status_code == 200
     assert "https://" not in css.text
     assert "http://" not in css.text
     assert "innerHTML" not in console_script.text
@@ -56,3 +60,13 @@ def test_shared_static_assets_are_local_and_mounted(
     assert "setInterval(() => loadSessions" in console_script.text
     assert ".step-label" in css.text
     assert ".step-dot" in css.text
+    assert "PhiSimCharts" in charts_script.text
+    assert "createElementNS" in charts_script.text
+    assert "innerHTML" not in charts_script.text
+    assert "phisim-theme" in theme_script.text
+    assert "data-theme-toggle" in theme_script.text
+    assert "innerHTML" not in theme_script.text
+    assert ':root[data-theme="dark"]' in css.text
+    assert "--chart-1" in css.text
+    assert ".console-tabs" in css.text
+    assert ".attack-stat-grid" in css.text

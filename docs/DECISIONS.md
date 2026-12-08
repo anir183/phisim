@@ -96,3 +96,20 @@ P0 channels.
 **Reason:** A working vertical slice validates the shared contracts
 early and prevents four teams from independently building incompatible
 partial systems.
+
+---
+
+## D010 --- Shared theming stops at fictional product palettes
+
+**Decision:** Operator pages, the generic victim shell, and the training
+debrief support the shared light/dark theme. Fictional mock-product
+surfaces (Gemail, QuickChat, UniSecure, and the other scenario brands)
+keep their fixed brand palettes and do not receive the shared theme
+switch.
+
+**Reason:** Dark mode is a workspace preference for the trainer and the
+generic victim shell. The mock products are deliberate copies of third-
+party brand experiences, so recolouring their brand chrome would weaken
+the realism the simulation is trying to teach. The surfaces opt out by
+omitting `theme_boot.html`; `theme.js` leaves documents without a
+`data-theme` attribute untouched.

@@ -28,24 +28,55 @@ if (dashboard) {
     return node;
   }
 
-  function tableBody(panel, headers) {
+  function panelParts(panel, headers) {
+    let wrap = panel.querySelector(".operator-table-wrap");
     let body = panel.querySelector("tbody");
-    if (body) return body;
-    const empty = panel.querySelector(".operator-empty");
-    const wrap = document.createElement("div");
-    wrap.className = "operator-table-wrap";
-    const table = document.createElement("table");
-    table.className = "operator-table";
-    const head = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    for (const header of headers) headRow.appendChild(element("th", header));
-    head.appendChild(headRow);
-    body = document.createElement("tbody");
-    table.append(head, body);
-    wrap.appendChild(table);
-    if (empty) empty.replaceWith(wrap);
-    else panel.appendChild(wrap);
-    return body;
+    if (!body) {
+      wrap = document.createElement("div");
+      wrap.className = "operator-table-wrap";
+      const table = document.createElement("table");
+      table.className = "operator-table";
+      const head = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      for (const header of headers) headRow.appendChild(element("th", header));
+      head.appendChild(headRow);
+      body = document.createElement("tbody");
+      table.append(head, body);
+      wrap.appendChild(table);
+      panel.appendChild(wrap);
+    }
+    let empty = panel.querySelector(".operator-empty");
+    if (!empty) {
+      empty = document.createElement("div");
+      empty.className = "operator-empty";
+      empty.append(
+        element("span", "◌"),
+        element("strong", "Nothing to show"),
+        element("p", "This local panel is waiting for activity."),
+      );
+      panel.appendChild(empty);
+    }
+    return { body, empty, wrap };
+  }
+
+  function renderPanel(panel, headers, rows, renderRow) {
+    if (!panel) return;
+    const parts = panelParts(panel, headers);
+    const hasRows = rows.length > 0;
+    parts.body.replaceChildren(...rows.map(renderRow));
+    if (parts.wrap) parts.wrap.hidden = !hasRows;
+    parts.empty.hidden = hasRows;
+  }
+
+  function statusTone(value) {
+    const status = text(value).toUpperCase();
+    if (status === "COMPLETED" || status === "completed") {
+      return "badge-success";
+    }
+    if (["BLOCKED", "EXPIRED", "ABANDONED"].includes(status)) {
+      return "badge-danger";
+    }
+    return "badge-warning";
   }
 
   function attackRow(attack) {
@@ -60,7 +91,7 @@ if (dashboard) {
     channel.appendChild(element("span", attack.channel, "operator-channel"));
     const status = document.createElement("td");
     const phase = text(attack.phase || attack.status);
-    status.appendChild(element("span", phase, `badge ${attack.status === "COMPLETED" ? "badge-success" : "badge-warning"}`));
+    status.appendChild(element("span", phase, `badge ${statusTone(attack.status)}`));
     row.append(identity, channel, status, element("td", attack.delivery_due_at), link(attack.victim_path, "Open context →"));
     return row;
   }
@@ -80,20 +111,24 @@ if (dashboard) {
   function render(payload) {
     const attacks = Array.isArray(payload.attacks) ? payload.attacks : [];
     const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
-    if (activePanel) {
-      const body = tableBody(activePanel, ["Attack", "Channel", "Status", "Delivery", "Victim context"]);
-      body.replaceChildren(...attacks.map(attackRow));
-    }
-    if (recentPanel) {
-      const body = tableBody(recentPanel, ["Session", "Scenario", "Status", "Started"]);
-      body.replaceChildren(...sessions.map(sessionRow));
-    }
+    renderPanel(
+      activePanel,
+      ["Attack", "Channel", "Status", "Delivery", "Victim context"],
+      attacks,
+      attackRow,
+    );
+    renderPanel(
+      recentPanel,
+      ["Session", "Scenario", "Status", "Started"],
+      sessions,
+      sessionRow,
+    );
     if (activeCount) activeCount.textContent = String(attacks.length);
     if (sessionCount) sessionCount.textContent = String(sessions.length);
   }
 
   async function refresh() {
-    if (inFlight) return;
+    if (inFlight || document.hidden) return;
     inFlight = true;
     try {
       const response = await fetch(`/api/lab/dashboard?_=${Date.now()}`, {

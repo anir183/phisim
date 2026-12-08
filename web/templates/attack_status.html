@@ -3,51 +3,66 @@
 {% block title %}Active Attack · PhiSim Lab{% endblock %}
 
 {% block content %}
-  <main class="page-frame narrow" data-attack-id="{{ attack.attack_id }}" data-session-id="{{ attack.operator_session_id }}">
-    <header class="page-heading">
+  <main class="page-frame narrow attack-page" data-attack-id="{{ attack.attack_id }}" data-session-id="{{ attack.operator_session_id }}">
+    <header class="page-heading attack-heading">
       <div>
         <p class="eyebrow">Operator attack control</p>
         <h1>Active attack</h1>
         <p class="hero-copy">The victim environment remains separate while this local incident develops.</p>
       </div>
-      <span id="attack-status" class="badge badge-warning">{{ payload.phase }}</span>
+      <span id="attack-status" class="badge badge-warning" data-phase="{{ payload.phase }}">{{ payload.phase }}</span>
     </header>
 
-    <section class="surface outcome-card" aria-labelledby="attack-name">
-      <p class="eyebrow">{{ attack.channel|upper }} · {{ attack.scenario_id }}</p>
-      <h1 id="attack-name">{{ attack.scenario_id }}</h1>
-      <p class="help-text">Run <code>{{ attack.run_id[:12] }}</code> · incident Session <code>{{ attack.operator_session_id[:12] }}</code> · victim Session <code>{{ attack.victim_session_id[:12] }}</code> · context <code>{{ attack.victim_token[:12] }}</code></p>
+    <section class="surface outcome-card attack-card" aria-labelledby="attack-name">
+      <div class="attack-card-head">
+        <div>
+          <p class="eyebrow">{{ attack.channel|upper }} · {{ attack.scenario_id }}</p>
+          <h1 id="attack-name">{{ attack.scenario_id }}</h1>
+        </div>
+        <span class="badge badge-accent">Local run</span>
+      </div>
 
-      <div class="grid grid-2" style="margin-top: 1.25rem">
-        <div class="surface-soft" style="padding: 1rem">
-          <div class="kicker">Lifecycle</div>
+      <div class="attack-run-meta">
+        <span>Run <code>{{ attack.run_id[:12] }}</code></span>
+        <span>Incident <code>{{ attack.operator_session_id[:12] }}</code></span>
+        <span>Victim <code>{{ attack.victim_session_id[:12] }}</code></span>
+        <span>Context <code>{{ attack.victim_token[:12] }}</code></span>
+      </div>
+
+      <div class="attack-stat-grid">
+        <div class="attack-stat">
+          <span class="attack-stat-label">Lifecycle</span>
           <p id="attack-lifecycle">{{ payload.phase }}</p>
         </div>
-        <div class="surface-soft" style="padding: 1rem">
-          <div class="kicker">Delivery due</div>
+        <div class="attack-stat">
+          <span class="attack-stat-label">Delivery due</span>
           <p id="attack-due">{{ attack.delivery_due_at }}</p>
+        </div>
+        <div class="attack-stat">
+          <span class="attack-stat-label">Evidence stream</span>
+          <p><span id="attack-event-count">{{ event_count }}</span> recorded events</p>
         </div>
       </div>
 
-      <div class="notice" style="margin-top: 1rem">
+      <div class="notice attack-victim-notice">
         <strong>Victim link</strong>
         <p>Open this in the victim tab. It starts with ordinary fictional content; the attack message appears only after delivery.</p>
         <a id="victim-link" class="button" href="{{ victim_path }}">Open victim environment</a>
       </div>
 
-      <div class="section-heading" style="margin-top: 1.5rem">
+      <div class="section-heading attack-events-heading">
         <h2>Live incident events</h2>
-        <span class="badge" id="attack-event-count">{{ event_count }}</span>
+        <span class="badge" id="attack-live-state">Live</span>
       </div>
-      <div id="attack-events" class="timeline-list" role="log" aria-live="polite" aria-label="Live incident events">
+      <div id="attack-events" class="timeline-list attack-event-list" role="log" aria-live="polite" aria-label="Live incident events">
         {% for event in events %}
-          <div class="timeline-item" data-event-id="{{ event.event_id }}"><strong>{{ event.event_type }}</strong><span class="kicker">{{ event.timestamp }}</span><span class="timeline-meta">{{ event.source }}</span></div>
+          <div class="timeline-item attack-event-item" data-event-id="{{ event.event_id }}"><strong>{{ event.event_type }}</strong><span class="kicker">{{ event.timestamp }}</span><span class="timeline-meta">{{ event.source }}</span></div>
         {% else %}
           <div class="empty-state">No events recorded yet.</div>
         {% endfor %}
       </div>
 
-      <div class="form-actions" style="margin-top: 1.25rem">
+      <div class="form-actions attack-actions">
         <button id="refresh-attack" class="button button-secondary" type="button">Refresh status</button>
         <button id="abandon-attack" class="button button-danger" type="button">Abandon attack</button>
         <a class="button button-quiet" href="{{ url_for('console') }}">Open analyst console</a>

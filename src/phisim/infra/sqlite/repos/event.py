@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -35,6 +35,15 @@ class EventRepository:
             select(Event)
             .where(Event.session_id == session_id)
             .order_by(Event.timestamp, Event.id)
+        )
+
+        return list(self.session.scalars(statement))
+
+    def list_recent(self, limit: int = 5000) -> list[Event]:
+        statement = (
+            select(Event)
+            .order_by(desc(Event.timestamp), desc(Event.id))
+            .limit(limit)
         )
 
         return list(self.session.scalars(statement))

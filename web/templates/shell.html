@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}PhiSim{% endblock %}</title>
+    {% include "theme_boot.html" %}
     <link rel="stylesheet" href="{{ url_for('static', path='phisim.css') }}" />
     {% block head %}{% endblock %}
   </head>
@@ -30,6 +31,7 @@
       {% endif %}
       {% block content %}{% endblock %}
     </div>
+    <script src="{{ url_for('static', path='theme.js') }}" defer></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

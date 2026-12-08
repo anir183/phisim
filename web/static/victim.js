@@ -13,8 +13,11 @@ if (root) {
       ? { selectors: [".quickchat-thread-list", ".conversation-list"], count: null }
       : null;
   let lastFingerprint = "";
+  let lastListSignature = "";
   let lastStatus = "";
   let pollInFlight = false;
+  let failureCount = 0;
+  let nextPollAt = 0;
 
   function notify(message) {
     const toast = document.createElement("div");
@@ -50,16 +53,39 @@ if (root) {
     const incoming = parsed.querySelector(selector);
     if (!incoming) return;
 
+    const count = listConfig.count ? parsed.querySelector(listConfig.count) : null;
+    const signature = [
+      incoming.children.length,
+      incoming.textContent,
+      count ? count.textContent : "",
+    ].join("|");
+    if (signature === lastListSignature) return;
+    lastListSignature = signature;
+
     target.replaceChildren(...Array.from(incoming.children));
-    if (listConfig.count) {
-      const count = parsed.querySelector(listConfig.count);
+    if (count) {
       const currentCount = document.querySelector(listConfig.count);
-      if (count && currentCount) currentCount.textContent = count.textContent;
+      if (currentCount) currentCount.textContent = count.textContent;
     }
   }
 
+  function delayFor(status) {
+    if (status === "ARMED") return 600;
+    if (status === "DELIVERED" || status === "ENGAGED") return 1500;
+    if (["COMPLETED", "ABANDONED", "EXPIRED", "BLOCKED"].includes(status)) {
+      return 5000;
+    }
+    return 2500;
+  }
+
+  function backoff() {
+    failureCount += 1;
+    nextPollAt = Date.now() + Math.min(30000, 600 * 2 ** failureCount);
+  }
+
   async function poll() {
-    if (pollInFlight) return;
+    if (pollInFlight || document.hidden) return;
+    if (Date.now() < nextPollAt) return;
     pollInFlight = true;
     try {
       const response = await fetch(
@@ -69,7 +95,10 @@ if (root) {
           headers: { Accept: "application/json" },
         },
       );
-      if (!response.ok) return;
+      if (!response.ok) {
+        backoff();
+        return;
+      }
       const payload = await response.json();
       const fingerprint = JSON.stringify({
         status: payload.status,
@@ -79,6 +108,8 @@ if (root) {
       lastFingerprint = fingerprint;
       const previousStatus = lastStatus;
       lastStatus = payload.status;
+      failureCount = 0;
+      nextPollAt = Date.now() + delayFor(payload.status);
       if (!changed) return;
 
       if (previousStatus === "ARMED" && payload.status === "DELIVERED") {
@@ -86,14 +117,17 @@ if (root) {
       }
       await refreshList();
     } catch (_error) {
-      // The local environment remains usable while the status endpoint recovers.
+      backoff();
     } finally {
       pollInFlight = false;
     }
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void poll();
+    if (!document.hidden) {
+      nextPollAt = 0;
+      void poll();
+    }
   });
   window.setInterval(poll, 600);
 }

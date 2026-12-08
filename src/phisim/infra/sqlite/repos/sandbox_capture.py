@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as OrmSession
 
@@ -31,5 +31,13 @@ class SandboxCaptureRepository:
             select(SandboxCapture)
             .where(SandboxCapture.session_id == session_id)
             .order_by(SandboxCapture.created_at, SandboxCapture.id)
+        )
+        return list(self.session.scalars(statement))
+
+    def list_recent(self, limit: int = 5000) -> list[SandboxCapture]:
+        statement = (
+            select(SandboxCapture)
+            .order_by(desc(SandboxCapture.created_at), desc(SandboxCapture.id))
+            .limit(limit)
         )
         return list(self.session.scalars(statement))

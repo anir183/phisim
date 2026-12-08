@@ -1,10 +1,14 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as OrmSession
 
-from phisim.analysis.schemas import Indicator
+from phisim.analysis.overview import (
+    build_overview,
+    overview_has_unknown_session,
+)
+from phisim.analysis.schemas import Indicator, OverviewResponse
 from phisim.analysis.session import aggregate_session_indicators
 from phisim.infra.sqlite.connection import get_session
 from phisim.infra.sqlite.models.event import Event
@@ -14,6 +18,8 @@ from phisim.inspection.timeline import TimelineEntry, build_session_timeline
 from phisim.telemetry.schemas import EventResponse
 
 router = APIRouter(tags=["analysis"])
+
+OverviewWindow = Literal["1h", "24h", "7d", "all"]
 
 
 class SessionAnalysisResponse(BaseModel):
@@ -59,6 +65,42 @@ def _analyze_session(
         session_id=session_id,
         indicators=aggregate_session_indicators(events),
         timeline=build_session_timeline(events),
+    )
+
+
+@router.get(
+    "/api/analysis/overview",
+    response_model=OverviewResponse,
+)
+def analysis_overview(
+    database_session: Annotated[OrmSession, Depends(get_session)],
+    window: OverviewWindow = "24h",
+    session_id: Annotated[str | None, Query(max_length=64)] = None,
+) -> OverviewResponse:
+    if session_id is not None and overview_has_unknown_session(
+        database_session, session_id
+    ):
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return build_overview(
+        database_session,
+        window=window,
+        session_id=session_id,
+    )
+
+
+@router.get(
+    "/api/console/overview",
+    response_model=OverviewResponse,
+)
+def console_overview(
+    database_session: Annotated[OrmSession, Depends(get_session)],
+    window: OverviewWindow = "24h",
+    session_id: Annotated[str | None, Query(max_length=64)] = None,
+) -> OverviewResponse:
+    return analysis_overview(
+        database_session=database_session,
+        window=window,
+        session_id=session_id,
     )
 
 

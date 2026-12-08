@@ -9,14 +9,53 @@
 
     <section class="console-safety-strip"><span class="console-safety-icon">⌁</span><div><strong>Evidence view is read-only</strong><span>Events contain safe metadata and indicator evidence only. Optional sandbox captures are isolated from telemetry; secret-like values use a salted database digest and active-session display cache.</span></div><span class="console-boundary">LOCAL / ONLY</span></section>
 
-    <section class="operator-panel console-toolbar" aria-label="Console filters"><header class="operator-panel-heading"><div><p class="operator-kicker">QUERY CONTROLS</p><h2>Filter the evidence stream</h2></div><span class="operator-count">Live + historical</span></header><div class="console-filter-grid"><div class="form-field"><label for="session-filter">Session</label><select id="session-filter"><option value="">Choose a session</option></select></div><div class="form-field"><label for="channel-filter">Channel</label><select id="channel-filter"><option value="">All channels</option><option value="website">Website</option><option value="email">Email</option><option value="sms">SMS</option><option value="qr">QR</option><option value="mfa">MFA</option></select></div><div class="form-field"><label for="indicator-filter">Indicator</label><select id="indicator-filter"><option value="">All indicators</option></select></div><div class="operator-filter-actions"><button id="refresh-console" type="button">Refresh stream</button><button id="clear-console" class="button-secondary" type="button">Clear view</button></div></div></section>
+    <div class="console-tabs" role="tablist" aria-label="Console views">
+      <button class="console-tab" id="console-tab-overview" type="button" role="tab" data-console-tab="overview" aria-controls="console-panel-overview" aria-selected="true">Overview</button>
+      <button class="console-tab" id="console-tab-timeline" type="button" role="tab" data-console-tab="timeline" aria-controls="console-panel-timeline" aria-selected="false" tabindex="-1">Timeline</button>
+      <button class="console-tab" id="console-tab-captures" type="button" role="tab" data-console-tab="captures" aria-controls="console-panel-captures" aria-selected="false" tabindex="-1">Captures</button>
+    </div>
 
-    <section class="operator-panel sandbox-capture-console-panel" aria-labelledby="sandbox-console-heading"><header class="console-panel-heading"><div><p class="operator-kicker">OPTIONAL LOCAL CAPTURE</p><h2 id="sandbox-console-heading">Synthetic sandbox values</h2></div><span id="sandbox-capture-state" class="operator-count">Checking…</span></header><div id="sandbox-captures" class="sandbox-capture-console-content"><div class="console-empty">Select a session to inspect accepted demo values.</div></div></section>
+    <section id="console-panel-overview" class="console-tab-panel" role="tabpanel" aria-labelledby="console-tab-overview">
+      <section class="operator-panel console-analytics" aria-labelledby="analytics-heading">
+        <div class="console-analytics-header">
+          <div><p class="operator-kicker">PORTFOLIO SIGNAL</p><h2 id="analytics-heading">Local activity overview</h2><p id="analytics-summary">Loading local analytics…</p></div>
+          <div class="form-field"><label for="window-filter">Window</label><select id="window-filter"><option value="1h">Last hour</option><option value="24h" selected>Last 24 hours</option><option value="7d">Last 7 days</option><option value="all">All time</option></select></div>
+        </div>
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div class="analytics-grid">
+          <div class="analytics-panel"><header><h2>Channel mix</h2><span>Sessions</span></header><div id="channel-chart"></div></div>
+          <div class="analytics-panel"><header><h2>Attack types</h2><span>Sessions</span></header><div id="attack-type-chart"></div></div>
+          <div class="analytics-panel"><header><h2>Indicator frequency</h2><span>Event observations</span></header><div id="indicator-chart"></div></div>
+          <div class="analytics-panel"><header><h2>Event mix</h2><span>Events</span></header><div id="event-type-chart"></div></div>
+          <div class="analytics-panel"><header><h2>Session funnel</h2><span>Attacks</span></header><div id="funnel-chart"></div></div>
+          <div class="analytics-panel"><header><h2>Activity</h2><span id="activity-window-label">24h</span></header><div id="activity-chart"></div></div>
+        </div>
+      </section>
+    </section>
 
-    <section class="console-layout" aria-label="Analyst event review"><aside class="operator-console-panel console-session-panel" aria-labelledby="sessions-heading"><header class="console-panel-heading"><div><p class="operator-kicker">SESSION INDEX</p><h2 id="sessions-heading">Sessions</h2></div><span id="session-count" class="operator-count">0</span></header><div id="session-list" class="console-session-list"><div class="console-loading">Loading sessions…</div></div></aside><section class="operator-console-panel console-timeline-panel" aria-labelledby="timeline-heading"><header class="console-panel-heading"><div><p class="operator-kicker">EVENT STREAM</p><h2 id="timeline-heading">Timeline</h2></div><span id="event-count" class="operator-count">0 events</span></header><div id="timeline" class="console-timeline-list"><div class="console-empty">Select a session to inspect its timeline.</div></div></section><aside class="operator-console-panel console-detail-panel" aria-labelledby="detail-heading"><header class="console-panel-heading"><div><p class="operator-kicker">EVIDENCE INSPECTOR</p><h2 id="detail-heading">Event detail</h2></div></header><div id="event-detail" class="console-detail-content"><div class="console-empty">Select an event to see its evidence.</div></div></aside></section>
+    <section id="console-panel-timeline" class="console-tab-panel" role="tabpanel" aria-labelledby="console-tab-timeline" hidden>
+      <section class="operator-panel console-toolbar" aria-label="Console filters"><header class="operator-panel-heading"><div><p class="operator-kicker">QUERY CONTROLS</p><h2>Filter the evidence stream</h2></div><span class="operator-count">Live + historical</span></header>
+        <div class="console-filter-grid">
+          <div class="form-field"><label for="session-filter">Session</label><select id="session-filter"><option value="">Choose a session</option></select></div>
+          <div class="form-field"><label for="channel-filter">Channel</label><select id="channel-filter"><option value="">All channels</option><option value="website">Website</option><option value="email">Email</option><option value="sms">SMS</option><option value="qr">QR</option><option value="mfa">MFA</option></select></div>
+          <div class="form-field"><label for="indicator-filter">Indicator</label><select id="indicator-filter"><option value="">All indicators</option></select></div>
+          <div class="form-field"><label for="event-filter">Event type</label><select id="event-filter"><option value="">All event types</option></select></div>
+          <div class="form-field console-search"><label for="search-filter">Search</label><input id="search-filter" type="search" placeholder="Event, scenario, or indicator" autocomplete="off" /></div>
+          <label class="console-live-toggle" for="indicators-only"><input id="indicators-only" type="checkbox" /> Indicators only</label>
+          <div class="operator-filter-actions"><button id="refresh-console" type="button">Refresh stream</button><button id="clear-console" class="button-secondary" type="button">Clear view</button><button id="export-json" class="button-secondary" type="button">Export JSON</button><button id="export-csv" class="button-secondary" type="button">Export CSV</button></div>
+        </div>
+      </section>
+
+      <section class="console-layout" aria-label="Analyst event review"><aside class="operator-console-panel console-session-panel" aria-labelledby="sessions-heading"><header class="console-panel-heading"><div><p class="operator-kicker">SESSION INDEX</p><h2 id="sessions-heading">Sessions</h2></div><span id="session-count" class="operator-count">0</span></header><div id="session-list" class="console-session-list"><div class="console-loading">Loading sessions…</div></div></aside><section class="operator-console-panel console-timeline-panel" aria-labelledby="timeline-heading"><header class="console-panel-heading"><div><p class="operator-kicker">EVENT STREAM</p><h2 id="timeline-heading">Timeline</h2></div><div class="row" id="timeline-controls"><label class="console-live-toggle" for="follow-live"><input id="follow-live" type="checkbox" checked /> Follow live</label><span id="event-count" class="operator-count">0 events</span></div></header><div id="timeline" class="console-timeline-list"><div class="console-empty">Select a session to inspect its timeline.</div></div></section><aside class="operator-console-panel console-detail-panel" aria-labelledby="detail-heading"><header class="console-panel-heading"><div><p class="operator-kicker">EVIDENCE INSPECTOR</p><h2 id="detail-heading">Event detail</h2></div></header><div id="event-detail" class="console-detail-content"><div class="console-empty">Select an event to see its evidence.</div></div></aside></section>
+    </section>
+
+    <section id="console-panel-captures" class="console-tab-panel" role="tabpanel" aria-labelledby="console-tab-captures" hidden>
+      <section class="operator-panel sandbox-capture-console-panel" aria-labelledby="sandbox-console-heading"><header class="console-panel-heading"><div><p class="operator-kicker">OPTIONAL LOCAL CAPTURE</p><h2 id="sandbox-console-heading">Synthetic sandbox values</h2></div><span id="sandbox-capture-state" class="operator-count">Checking…</span></header><div id="sandbox-captures" class="sandbox-capture-console-content"><div class="console-empty">Select a session to inspect accepted demo values.</div></div></section>
+    </section>
   </main>
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', path='charts.js') }}" defer></script>
   <script src="{{ url_for('static', path='console.js') }}" defer></script>
 {% endblock %}

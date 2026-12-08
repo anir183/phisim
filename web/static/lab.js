@@ -9,6 +9,7 @@ if (frame) {
   const due = document.getElementById("attack-due");
   const eventCount = document.getElementById("attack-event-count");
   const eventFeed = document.getElementById("attack-events");
+  const liveState = document.getElementById("attack-live-state");
   const refreshButton = document.getElementById("refresh-attack");
   const abandonButton = document.getElementById("abandon-attack");
   const victimLink = document.getElementById("victim-link");
@@ -29,9 +30,24 @@ if (frame) {
     return node;
   }
 
+  function statusTone(value) {
+    const status = text(value).toUpperCase();
+    if (status === "COMPLETED") return "badge-success";
+    if (["BLOCKED", "EXPIRED", "ABANDONED"].includes(status)) {
+      return "badge-danger";
+    }
+    return "badge-warning";
+  }
+
+  function setLiveState(label, tone) {
+    if (!liveState) return;
+    liveState.textContent = label;
+    liveState.className = `badge${tone ? ` ${tone}` : ""}`;
+  }
+
   function eventItem(event) {
     const item = document.createElement("div");
-    item.className = "timeline-item";
+    item.className = "timeline-item attack-event-item";
     item.dataset.eventId = text(event.event_id);
     item.appendChild(element("strong", event.event_type));
     item.appendChild(element("span", event.timestamp, "kicker"));
@@ -71,7 +87,7 @@ if (frame) {
   }
 
   async function refresh() {
-    if (refreshInFlight) return;
+    if (refreshInFlight || document.hidden) return;
     refreshInFlight = true;
     try {
       const response = await fetch(
@@ -85,9 +101,16 @@ if (frame) {
       const payload = await response.json();
       const phase = text(payload.phase || payload.status);
       status.textContent = phase;
-      status.className = `badge ${payload.status === "COMPLETED" ? "badge-success" : "badge-warning"}`;
+      status.dataset.phase = phase;
+      status.className = `badge ${statusTone(payload.status)}`;
       lifecycle.textContent = phase;
       due.textContent = text(payload.delivery_due_at);
+      frame.dataset.liveState = "ready";
+      const ended = ["COMPLETED", "BLOCKED", "EXPIRED", "ABANDONED"].includes(
+        text(payload.status).toUpperCase(),
+      );
+      setLiveState("Ended", statusTone(payload.status));
+      if (!ended) setLiveState("Live", null);
       if (eventCount) {
         eventCount.textContent = text(
           payload.event_count ?? payload.events?.length ?? 0,
@@ -103,7 +126,9 @@ if (frame) {
         lastEventsFingerprint = eventsFingerprint;
       }
     } catch (_error) {
+      frame.dataset.liveState = "retrying";
       status.textContent = "Status unavailable";
+      setLiveState("Reconnecting", "badge-warning");
     } finally {
       refreshInFlight = false;
     }

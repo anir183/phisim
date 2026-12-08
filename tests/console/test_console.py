@@ -18,6 +18,11 @@ def test_console_uses_safe_dom_rendering_and_api_contracts(
     assert "Sessions" in response.text
     assert "Event detail" in response.text
     assert "indicator" in response.text
+    assert 'data-console-tab="overview"' in response.text
+    assert 'data-console-tab="timeline"' in response.text
+    assert 'data-console-tab="captures"' in response.text
+    assert "charts.js" in response.text
+    assert "theme.js" in response.text
 
 
 def test_console_loads_latest_session_from_shared_api(
